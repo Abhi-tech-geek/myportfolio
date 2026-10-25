@@ -34,7 +34,7 @@ export type Project = {
   decisions: string[];
 };
 
-export const projects: Project[] = [
+const all: Project[] = [
   {
     slug: 'abhimate',
     name: 'AbhiMate',
@@ -95,7 +95,7 @@ export const projects: Project[] = [
       { cmd: 'python app.py' },
     ],
     cta: { title: 'Try AbhiMate on your machine', text: 'The hosted demo is offline for now. The code is open and runs locally in a few minutes.' },
-    next: 'aurago',
+    next: 'abhinova',
     problem: 'Writing UI test scripts by hand is slow, and suites break every time the interface changes.',
     role: 'My own project: I designed and built the agent pipeline, the dashboard and its test suite.',
     decisions: [
@@ -206,7 +206,7 @@ export const projects: Project[] = [
       { value: '2×', label: 'Coins for PwD users' },
     ],
     cta: { title: 'Try DISCOVA on Android', text: 'Download the APK and check a place before you go.' },
-    next: 'abhinova',
+    next: 'abhimate',
     problem: 'Wheelchair users, parents with strollers and seniors often find out a place has stairs only after they arrive.',
     role: 'My own project: I designed and built the Android app, from the AI scoring to the community features.',
     decisions: [
@@ -217,44 +217,71 @@ export const projects: Project[] = [
   },
   {
     slug: 'abhinova',
-    name: 'AbhiNova',
-    category: 'AI chatbot',
-    tagline: 'Your personal AI assistant.',
-    short: 'A Jarvis-style chatbot on a multi-agent core. Version 2.0 is being rebuilt with a new orchestration engine.',
-    status: 'soon',
-    statusLabel: 'v2.0 soon',
+    name: 'AbhiNova AI',
+    category: 'AI workspace',
+    tagline: 'A productivity-first AI workspace.',
+    short:
+      'Chat, QA testing tools, document Q&A with citations, project knowledge bases and a code assistant, in English, Hindi and Hinglish.',
+    status: 'live',
+    statusLabel: 'Live · open beta',
     color: '#EC4899',
     colorLight: '#BE185D',
     color2: '#A855F7',
     seo: {
-      title: 'AbhiNova 2.0: Personal AI Assistant',
+      title: 'AbhiNova AI: Productivity-First AI Workspace',
       description:
-        'AbhiNova is a Jarvis-style personal AI chatbot built on a multi-agent core. Version 2.0 is in development with a new orchestration engine.',
+        'A full-stack AI workspace with chat, QA testing tools, document Q&A with citations, project knowledge bases and a code assistant, in English, Hindi and Hinglish. Live in open beta.',
       og: '/og-abhinova.png',
     },
-    primary: { label: 'Follow on GitHub', href: 'https://github.com/Abhi-tech-geek?tab=repositories' },
-    overviewTitle: 'The idea',
+    // Source link left out on purpose for now; the live app is the way in.
+    primary: { label: 'Open AbhiNova AI', href: 'https://abhinova.theabhinavsaxena.in' },
+    overviewTitle: 'The overview',
     overview: [
-      'AbhiNova is a Jarvis-style personal assistant. You talk to one chatbot; behind it, a multi-agent core breaks your request into tasks and delegates each to a specialized agent, then brings the answers back as one reply.',
-      'It is currently being rebuilt as AbhiNova 2.0 with a new orchestration engine. A full case study lands when it ships.',
+      'AbhiNova AI is a full-stack AI workspace that brings chat, QA testing tools, document Q&A, project knowledge bases and a code assistant together in one place. It understands English, Hindi and Hinglish, and replies in the same language and script you write in.',
+      'I designed, built, tested and deployed it end to end. It is live in an open beta that anyone can use without signing up.',
     ],
-    featuresTitle: "What's coming in 2.0",
+    featuresTitle: 'Key features',
     features: [
-      { title: 'New orchestration core', desc: 'A redesigned engine that routes tasks across specialized agents more reliably.' },
-      { title: 'Natural conversation', desc: 'Speak or type. AbhiNova plans, reasons and acts across your tools.' },
-      { title: 'Faster, smarter agents', desc: 'Lower latency and better tool use on the latest LLMs.' },
+      { title: 'AI Chat', desc: 'Streaming replies, chat history, model selection, and a fallback across AI providers so the app stays up when one is busy.' },
+      { title: 'QA Studio', desc: 'Eight tools for testers: test cases, bug reports, edge cases, API tests with curl, SQL checks, test data, regression checklists and Playwright or Selenium snippets, with CSV and Markdown export.' },
+      { title: 'Document Q&A', desc: 'Upload PDF, Word, Excel, PowerPoint, CSV or code files and ask questions. Answers cite their sources.' },
+      { title: 'Projects', desc: 'Project spaces with custom instructions, notes and their own knowledge base. Every chat in a project answers from its data.' },
+      { title: 'Code Studio', desc: 'Open a local folder in the browser and ask the AI to explain, fix or refactor. Changes come back as diffs you review before anything is saved.' },
+      { title: 'Wellness Mode', desc: 'A separate, calm space for mood tracking, journaling and supportive conversation, with clear disclaimers and Indian crisis helplines.' },
+      { title: 'Voice and themes', desc: 'Voice input and output, dark and light themes, and a layout that works on phones.' },
     ],
-    stack: ['Multi-agent', 'LLM orchestration', 'Tool use', 'Voice + text'],
-    metrics: [],
-    cta: { title: 'AbhiNova 2.0 is on the way', text: 'Follow along on GitHub to see it ship.' },
-    next: 'abhimate',
-    problem: 'One everyday request often needs several tools at once: a calendar, mail and notes.',
-    role: 'My own project, currently being rebuilt as version 2.',
+    highlights: [
+      { title: 'Security first', desc: 'Row Level Security on every table, user API keys encrypted with AES-GCM, validation on every API route, a strict Content Security Policy, and prompt-injection defences for documents and web content.' },
+      { title: 'Built for reliability', desc: 'AI requests fall back from Groq to two Gemini models and then retry Groq, with rate limits and daily quotas protecting the free tier.' },
+      { title: 'Tested like a product', desc: 'End-to-end, security and AI-behaviour suites with 200+ checks: data isolation between users, jailbreak and prompt-leak attempts, multilingual replies and mobile layouts.' },
+      { title: 'Fast from India', desc: 'Served from the Mumbai region next to the database, so page responses dropped from 1.3 to 2.5 s to about 0.3 s. The open-beta entry went from three redirects to one.' },
+      { title: 'Audited and upgraded', desc: 'A full production audit with every finding fixed, and an upgrade from Next.js 14 to 16 with no critical or high-severity production dependency vulnerabilities left.' },
+    ],
+    stack: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'Framer Motion', 'Supabase', 'pgvector', 'Groq', 'Google Gemini', 'Vercel'],
+    metrics: [
+      { value: '8', count: 8, label: 'QA Studio tools' },
+      { value: '200+', label: 'Automated checks' },
+      { value: '3', count: 3, label: 'Languages: English, Hindi, Hinglish' },
+      { value: '~0.3 s', label: 'Page response from Mumbai' },
+    ],
+    cta: { title: 'Try AbhiNova AI', text: 'It is live in an open beta. No sign-up needed.' },
+    next: 'aurago',
+    problem:
+      'AI help for everyday work is spread across separate tools for chat, documents and code, and most of them handle Hindi and Hinglish poorly.',
+    role: 'Solo project: product idea, UI design, frontend, backend, database design, AI integration, security, testing and deployment.',
     decisions: [
-      'One chatbot in front, and a multi-agent core behind it that splits each request into tasks.',
-      'Version 2 replaces the orchestration engine so tasks are routed to agents more reliably.',
+      'AI requests fall back from Groq to two Gemini models and then retry Groq, so the app stays available when one provider is busy.',
+      'Row Level Security on every table, and user API keys encrypted with AES-GCM.',
+      'Uploaded documents and web content are treated as untrusted, with prompt-injection defences, and answers cite their sources.',
+      'Code Studio runs code inside the browser with WebContainers and never sends secret files such as .env to the AI.',
+      'Hosting moved to the Mumbai region next to the database, cutting page responses from 1.3 to 2.5 s to about 0.3 s.',
     ],
   },
 ];
+
+// Display order. AbhiNova AI leads: it is live, and the newest and largest of the four.
+// The Neon grid alternates wide/narrow cards (AbhiNova and AbhiMate are wide), so AbhiMate goes last.
+const ORDER: Project['slug'][] = ['abhinova', 'aurago', 'discova', 'abhimate'];
+export const projects: Project[] = ORDER.map((slug) => all.find((p) => p.slug === slug)!);
 
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug)!;

@@ -18,7 +18,7 @@ const host = p.primary.href.startsWith('https://') && !p.primary.href.includes('
         <span class="brand"><ProjectLogo slug={p.slug} size={18} /> {p.name}</span>
         {p.slug === 'abhimate' && <span class="tabs"><b class="on">Tests</b><b>Runs</b><b>Insights</b></span>}
         {p.slug === 'aurago' && <span class="tabs"><b>Sasta</b><b class="on">Elite</b></span>}
-        {p.slug === 'abhinova' && <span class="tabs"><b class="on">Chat</b><b>Agents</b></span>}
+        {p.slug === 'abhinova' && <span class="tabs"><b>Chat</b><b class="on">QA Studio</b><b>Docs</b><b>Code</b></span>}
       </div>
 
       {p.slug === 'abhimate' && (
@@ -52,11 +52,11 @@ const host = p.primary.href.startsWith('https://') && !p.primary.href.includes('
 
       {p.slug === 'abhinova' && (
         <div class="pad chat" data-nova>
-          <div class="msg me">Plan my Monday and remind me about the release.</div>
+          <div class="msg me">Login page ke liye test cases bana do, OTP wala bhi.</div>
           <div class="route mono" data-route>
-            <span>routing →</span><b data-agent>calendar</b><b data-agent>mail</b><b data-agent>notes</b>
+            <span>QA Studio →</span><b data-agent>test cases</b><b data-agent>edge cases</b><b data-agent>CSV export</b>
           </div>
-          <div class="msg bot" data-reply>Done. Stand-up at 10, release review at 3. I've set a reminder 30 minutes before, and drafted the release notes from your notes.</div>
+          <div class="msg bot" data-reply>Ye rahe test cases: sahi login, galat password, khaali fields, locked account, OTP expiry aur OTP dobara bhejna. Edge cases alag likhe hain, aur sab CSV ya Markdown me export ho sakte hain.</div>
         </div>
       )}
     </div>
@@ -179,9 +179,14 @@ const host = p.primary.href.startsWith('https://') && !p.primary.href.includes('
   .route b { font-weight: 500; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); transition: color 0.3s, border-color 0.3s, background-color 0.3s, box-shadow 0.3s; }
   .route b.on { color: var(--text); border-color: var(--p); background: color-mix(in srgb, var(--p) 16%, transparent); box-shadow: 0 0 16px -4px var(--p); }
   .chat :global(.caret) {
-    display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px;
+    display: inline-block; width: 7px; height: 1em; margin-right: -7px; vertical-align: -2px;
     background: var(--p); animation: blink 0.9s steps(1) infinite;
   }
+  /* The reply bubble keeps the full answer's size (an invisible copy) while it types,
+     so the page below never jumps as the demo loops */
+  .chat [data-reply] { display: grid; }
+  .chat [data-reply] > :global(*) { grid-area: 1 / 1; }
+  .chat :global(.ghost) { visibility: hidden; }
   .chat :global(.dots3) { display: inline-flex; gap: 4px; }
   .chat :global(.dots3 i) { width: 6px; height: 6px; border-radius: 50%; background: var(--p); animation: bounce 1.2s infinite; }
   .chat :global(.dots3 i:nth-child(2)) { animation-delay: 0.15s; }
@@ -246,7 +251,7 @@ const host = p.primary.href.startsWith('https://') && !p.primary.href.includes('
 </style>
 
 <script>
-  // AbhiNova chat demo: user message → route to agents → typed reply, looping while visible.
+  // AbhiNova chat demo: Hinglish request → QA Studio steps light up → typed reply, looping while visible.
   const chat = document.querySelector<HTMLElement>('[data-nova]');
   if (chat && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const agents = [...chat.querySelectorAll<HTMLElement>('[data-agent]')];
@@ -254,6 +259,12 @@ const host = p.primary.href.startsWith('https://') && !p.primary.href.includes('
     const reply = chat.querySelector<HTMLElement>('[data-reply]')!;
     const me = chat.querySelector<HTMLElement>('.msg.me')!;
     const full = reply.textContent ?? '';
+    const ghost = document.createElement('span');
+    const live = document.createElement('span');
+    ghost.className = 'ghost';
+    ghost.textContent = full;
+    live.textContent = full;
+    reply.replaceChildren(ghost, live);
     let visible = false;
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.3 }).observe(chat);
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -276,12 +287,12 @@ const host = p.primary.href.startsWith('https://') && !p.primary.href.includes('
         const dots = document.createElement('span');
         dots.className = 'dots3';
         dots.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
-        reply.replaceChildren(dots);
+        live.replaceChildren(dots);
         await sleep(1100);
-        reply.textContent = '';
+        live.textContent = '';
         const caret = document.createElement('span');
         caret.className = 'caret';
-        for (const ch of full) { reply.textContent += ch; reply.append(caret); await sleep(16); }
+        for (const ch of full) { live.textContent += ch; live.append(caret); await sleep(16); }
         caret.remove();
         await sleep(5000);
       }
