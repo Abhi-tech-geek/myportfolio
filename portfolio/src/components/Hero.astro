@@ -31,7 +31,12 @@ const truths = [
 
       <p class="dyn">
         <span class="sr-only">Testing web apps, APIs, mobile apps, AI chatbots and checkout flows with AI agents that work on their own.</span>
-        <span aria-hidden="true">Testing <span class="word" data-swap={JSON.stringify(targets)}>{targets[0]}</span> with AI agents that work on their own.</span>
+        <!-- Every variant sits invisibly in the same grid cell, so the line count (and everything
+             below it) never changes when the word swaps. -->
+        <span class="stack" aria-hidden="true">
+          {targets.map((t) => <span class="ghost">Testing <span class="word">{t}</span> with AI agents that work on their own.</span>)}
+          <span>Testing <span class="word" data-swap={JSON.stringify(targets)}>{targets[0]}</span> with AI agents that work on their own.</span>
+        </span>
       </p>
 
       <p class="sub">
@@ -46,7 +51,10 @@ const truths = [
 
       <p class="truth mono" aria-hidden="true">
         <span class="prompt">❯ qa.truth()</span>
-        <span class="tq" data-truths={JSON.stringify(truths)}>{truths[0]}</span><span class="tcaret"></span>
+        <span class="stack tstack">
+          {truths.map((t) => <span class="ghost">{t}</span>)}
+          <span><span class="tq" data-truths={JSON.stringify(truths)}>{truths[0]}</span><span class="tcaret"></span></span>
+        </span>
       </p>
     </div>
 
@@ -174,13 +182,17 @@ const truths = [
     background: color-mix(in srgb, var(--surface) 55%, transparent);
   }
   .prompt { color: var(--violet); white-space: nowrap; }
-  .tq { min-height: 1.5em; }
+  /* Reserve the height of the tallest variant: ghosts and the live text share one grid cell */
+  .stack { display: grid; }
+  .stack > * { grid-area: 1 / 1; }
+  .ghost { visibility: hidden; }
+  .tstack { flex: 1 1 auto; min-width: 0; }
   .tcaret {
     display: inline-block;
     width: 7px;
     height: 1em;
-    margin-left: -8px;
-    align-self: center;
+    margin-right: -7px; /* takes no width, so the caret never changes where lines wrap */
+    vertical-align: -2px;
     background: var(--violet);
     animation: blink 1s steps(1) infinite;
   }

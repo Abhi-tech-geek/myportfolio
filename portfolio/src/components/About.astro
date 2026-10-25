@@ -178,7 +178,7 @@ const facts = [
 
   .journey { margin-top: clamp(56px, 7vw, 88px); }
   .journey h3 { font-size: 28px; margin-bottom: 24px; }
-  .journey ol { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .journey ol { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
   .job {
     display: flex;
     flex-direction: column;
@@ -188,6 +188,7 @@ const facts = [
     border-radius: var(--radius);
     background: var(--surface);
   }
+  @media (max-width: 400px) { .job { padding: 22px 18px; } }
   .when {
     align-self: flex-start;
     padding: 4px 10px;

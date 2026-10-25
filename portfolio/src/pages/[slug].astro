@@ -234,7 +234,7 @@ const isExternal = (href: string) => href.startsWith('http');
   .lead { font-size: 18.5px; line-height: 1.75; color: var(--text-2); }
   .lead + .lead { margin-top: 18px; }
 
-  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 16px; }
   .feature {
     display: flex;
     flex-direction: column;
@@ -250,7 +250,7 @@ const isExternal = (href: string) => href.startsWith('http');
   .feature h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
   .feature p { color: var(--text-2); font-size: 15.5px; }
 
-  .highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); border-top: 1px solid var(--border); }
+  .highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); border-top: 1px solid var(--border); }
   .hl { padding: 26px 26px 26px 0; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
   .hl h3 { font-size: 20px; font-weight: 600; }
   .hl h3::before { content: '◆ '; color: var(--p); font-size: 14px; vertical-align: 2px; }

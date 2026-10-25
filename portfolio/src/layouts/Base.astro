@@ -43,6 +43,7 @@ const person = {
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#0e0f12" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 
@@ -86,8 +87,12 @@ const person = {
 
       // Theme toggle
       const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
-      const syncLabel = () =>
+      // The browser bar colour (Android Chrome, iOS Safari) follows the theme too
+      const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      const syncLabel = () => {
         toggle?.setAttribute('aria-label', root.dataset.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
+        bar?.setAttribute('content', root.dataset.theme === 'light' ? '#f7f7f8' : '#0e0f12');
+      };
       syncLabel();
       toggle?.addEventListener('click', () => {
         const next = root.dataset.theme === 'light' ? 'dark' : 'light';

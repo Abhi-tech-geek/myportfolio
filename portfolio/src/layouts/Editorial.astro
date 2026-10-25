@@ -47,6 +47,9 @@ const person = {
     <link rel="canonical" href={canonical} />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#f2efe8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
     <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
 
@@ -152,10 +155,13 @@ const person = {
       const label = document.querySelector<HTMLElement>('[data-theme-label]');
       const isDark = () =>
         root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      // Browser bar colour (Android Chrome, iOS Safari) follows the chosen theme, not just the system one
+      const bars = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
       const sync = () => {
         const dark = isDark();
         if (label) label.textContent = dark ? 'Light' : 'Dark';
         btn?.setAttribute('aria-pressed', String(dark));
+        bars.forEach((m) => m.setAttribute('content', dark ? '#14130f' : '#f2efe8'));
       };
       sync();
       btn?.addEventListener('click', () => {

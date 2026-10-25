@@ -33,7 +33,11 @@ const steps = [
   </div>
 
   <div class="sum" data-sum data-state="pass">
-    <span data-sum-text>1 scenario (1 passed) · 4 steps (4 passed)</span>
+    <!-- the longest summary sits invisibly underneath, so "running…" never changes the card height -->
+    <span class="sum-stack">
+      <span class="ghost" aria-hidden="true">1 scenario (1 passed) · 4 steps (4 passed)</span>
+      <span data-sum-text>1 scenario (1 passed) · 4 steps (4 passed)</span>
+    </span>
     <span class="t" data-sum-time>0.8s</span>
   </div>
 </figure>
@@ -115,16 +119,21 @@ const steps = [
   }
   .sum[data-state='pass'] { background: var(--pass-bg); color: var(--pass); }
   .sum[data-state='run'] { color: var(--text-3); }
-  .t { color: var(--text-3); }
+  .t { color: var(--text-3); min-width: 4ch; text-align: right; }
+  .sum-stack { display: grid; min-width: 0; }
+  .sum-stack > * { grid-area: 1 / 1; }
+  .ghost { visibility: hidden; }
 
   .txt :global(.caret) {
     display: inline-block;
     width: 7px;
     height: 1em;
-    margin-left: 1px;
+    margin-right: -7px; /* zero net width: typing never moves where the line wraps */
     vertical-align: -2px;
     background: var(--violet);
   }
+  /* The not-yet-typed part of a step stays in the layout, invisible, so the card keeps its height */
+  .txt :global(.rest) { visibility: hidden; }
 </style>
 
 <script>
@@ -153,11 +162,18 @@ const steps = [
         const txt = s.querySelector<HTMLElement>('[data-text]')!;
         const full = txt.dataset.text ?? '';
         s.dataset.state = 'run';
-        txt.textContent = '';
+        const typed = document.createElement('span');
         const caret = document.createElement('span');
+        const rest = document.createElement('span');
         caret.className = 'caret';
-        for (const ch of full) { txt.textContent += ch; txt.append(caret); await sleep(ch === ' ' ? 10 : 22); }
-        caret.remove();
+        rest.className = 'rest';
+        txt.replaceChildren(typed, caret, rest);
+        for (let n = 1; n <= full.length; n++) {
+          typed.textContent = full.slice(0, n);
+          rest.textContent = full.slice(n);
+          await sleep(full[n - 1] === ' ' ? 10 : 22);
+        }
+        txt.textContent = full;
         await sleep(280);
         s.dataset.state = 'pass';
         await sleep(160);
