@@ -10,6 +10,7 @@ import serifFont from '@fontsource-variable/newsreader/files/newsreader-latin-op
 import sansFont from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url';
 import OwnerSwitch from '../components/OwnerSwitch.astro';
 import OwnerDialog from '../components/OwnerDialog.astro';
+import QuickLinks from '../components/QuickLinks.astro';
 import { site } from '../data/site';
 import { themeInit } from '../lib/theme-init.mjs';
 
@@ -89,6 +90,7 @@ const person = {
     <footer class="wrap foot">
       <p>© {new Date().getFullYear()} Abhinav Saxena · Gurgaon, India</p>
       <div class="foot-end"><a href="#top">Back to top</a><OwnerDialog variant="paper" /></div>
+      <div class="ql-row"><QuickLinks /></div>
     </footer>
 
     <OwnerSwitch />
@@ -139,6 +141,8 @@ const person = {
       }
       .foot a { display: inline-block; padding-block: 12px; }
       .foot-end { display: flex; align-items: center; gap: 16px; }
+      .ql-row { flex-basis: 100%; display: flex; }
+      .ql-row:not(:has(:global(.ql:not([hidden])))) { display: none; } /* no gap when the box is empty */
     </style>
 
     <script>

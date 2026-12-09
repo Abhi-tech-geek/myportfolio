@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import OwnerDialog from './OwnerDialog.astro';
+import QuickLinks from './QuickLinks.astro';
 import { site } from '../data/site';
 ---
 <footer class="footer">
@@ -12,6 +13,7 @@ import { site } from '../data/site';
       <a href="#top" class="top" aria-label="Back to top"><Icon name="arrow-up" size={16} /></a>
       <OwnerDialog variant="neon" />
     </span>
+    <div class="ql-row"><QuickLinks /></div>
   </div>
 </footer>
 
@@ -29,6 +31,8 @@ import { site } from '../data/site';
     color: var(--text-3);
   }
   .social { display: flex; align-items: center; gap: 22px; }
+  .ql-row { flex-basis: 100%; display: flex; }
+  .ql-row:not(:has(:global(.ql:not([hidden])))) { display: none; } /* no gap when the box is empty */
   a {
     display: inline-flex;
     align-items: center;

@@ -20,10 +20,10 @@
 //     password signs every other device out
 //   - any failure falls back to the normal public page: a bug here can never take the site down
 import { next, rewrite } from '@vercel/functions/middleware';
-import { LIVE_UI, OWNER_KEY_SHA256 } from './site-ui.config.js';
+import { LIVE_UI, OWNER_KEY_SHA256, QUICK_LINKS } from './site-ui.config.js';
 
 export const config = {
-  matcher: ['/', '/abhimate', '/aurago', '/discova', '/abhinova', '/v2', '/v2/:path*', '/owner', '/owner/:path*'],
+  matcher: ['/', '/abhimate', '/aurago', '/discova', '/abhinova', '/v2', '/v2/:path*', '/owner', '/owner/:path*', '/links.json'],
 };
 
 const PAGES = new Set(['/', '/abhimate', '/aurago', '/discova', '/abhinova']);
@@ -36,6 +36,7 @@ const IP_WINDOW = 15 * 60;
 const GLOBAL_LIMIT = 100;
 const GLOBAL_WINDOW = 60 * 60;
 const MIN_PASSWORD = 8;
+const MAX_LINKS = 8;
 
 // Friendly names: "neon" = the current dark design (classic), "paper" = the editorial redesign (new).
 const ALIAS = { neon: 'classic', paper: 'new', classic: 'classic', new: 'new' };
@@ -93,6 +94,7 @@ async function redis(commands) {
 
 const K = {
   live: 'site:ui', // the design everyone sees, set by the owner's switch
+  links: 'site:links', // the footer's quick links, edited in Dev Mode
   cred: 'owner:cred',
   secret: 'owner:secret',
   all: 'owner:fail:all',
@@ -116,6 +118,44 @@ async function currentUI() {
     return value;
   } catch {
     return liveCache.value ?? liveUI();
+  }
+}
+
+// Quick links: a small box in every footer, edited by the owner in Dev Mode. Only short labels and
+// https:// addresses are accepted (no javascript:, data: or http:), so a stored link can never run
+// script on the site. Cached like the live design.
+function cleanLinks(list) {
+  if (!Array.isArray(list) || list.length > MAX_LINKS) return null;
+  const out = [];
+  for (const item of list) {
+    const label = typeof item?.label === 'string' ? item.label.trim() : '';
+    const raw = typeof item?.url === 'string' ? item.url.trim() : '';
+    if (!label || label.length > 40 || !raw || raw.length > 300) return null;
+    let u;
+    try { u = new URL(raw); } catch { return null; }
+    if (u.protocol !== 'https:' || u.username || u.password) return null;
+    out.push({ label, url: u.href });
+  }
+  return out;
+}
+
+// Until the owner saves a list, the defaults from site-ui.config.js are shown
+const defaultLinks = () => cleanLinks(QUICK_LINKS) ?? [];
+
+let linksCache = { value: null, at: 0 };
+async function currentLinks() {
+  if (!store()) return defaultLinks();
+  if (linksCache.value && Date.now() - linksCache.at < cacheMs()) return linksCache.value;
+  try {
+    const [raw] = await redis([['GET', K.links]]);
+    let value = defaultLinks();
+    if (raw !== null) {
+      try { value = cleanLinks(JSON.parse(raw)) ?? []; } catch { value = []; }
+    }
+    linksCache = { value, at: Date.now() };
+    return value;
+  } catch {
+    return linksCache.value ?? defaultLinks();
   }
 }
 
@@ -246,14 +286,16 @@ async function releaseAttempt(scope, who) {
   await redis(cmds);
 }
 
-// Every owner request body is a few short strings; anything bigger is refused before parsing
+// Every owner request body is a few short strings; anything bigger is refused before parsing.
+// The quick-links list is the one larger body (up to 8 labels + addresses).
 const MAX_BODY = 2048;
-async function readJson(request) {
+const LINKS_BODY = 8192;
+async function readJson(request, max = MAX_BODY) {
   try {
     if (!(request.headers.get('content-type') || '').includes('application/json')) return null;
-    if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return null;
+    if (Number(request.headers.get('content-length') || 0) > max) return null;
     const text = await request.text();
-    if (text.length > MAX_BODY) return null;
+    if (text.length > max) return null;
     const body = JSON.parse(text);
     return body && typeof body === 'object' ? body : null;
   } catch { return null; }
@@ -284,7 +326,7 @@ async function ownerApi(request, url, path) {
   if (!store()) return json(503, { error: 'storage-missing' });
 
   const ip = clientIp(request);
-  const body = await readJson(request);
+  const body = await readJson(request, path === '/owner/links' ? LINKS_BODY : MAX_BODY);
   if (!body) return json(400, { error: 'bad-request' });
 
   if (path === '/owner/login') {
@@ -339,6 +381,18 @@ async function ownerApi(request, url, path) {
     return json(200, { ok: true, design: to === 'new' ? 'paper' : 'neon', scope, locksIn: AFTER_CHANGE_TTL }, cookies);
   }
 
+  if (path === '/owner/links') {
+    if (!(await isOwner(request))) return json(401, { error: 'signed-out' });
+    const links = cleanLinks(body.links);
+    if (!links) return json(400, { error: 'bad-links', max: MAX_LINKS });
+    const { cred, secret } = await loadAuth();
+    await redis([['SET', K.links, JSON.stringify(links)]]);
+    linksCache = { value: links, at: Date.now() };
+    // Like every other change, saving closes Dev Mode 10 seconds later
+    await closeSession(request);
+    return json(200, { ok: true, links, locksIn: AFTER_CHANGE_TTL }, await makeSession(secret, cred.ver, AFTER_CHANGE_TTL));
+  }
+
   if (path === '/owner/password') {
     if (!(await isOwner(request))) return json(401, { error: 'signed-out' });
     // isOwner() verified this cookie; its signature identifies the session (independent of IP)
@@ -363,7 +417,7 @@ export default async function middleware(request) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
 
-  if (request.method === 'POST' && ['/owner/login', '/owner/setup', '/owner/password', '/owner/switch', '/owner/lock'].includes(path)) {
+  if (request.method === 'POST' && ['/owner/login', '/owner/setup', '/owner/password', '/owner/switch', '/owner/lock', '/owner/links'].includes(path)) {
     try {
       return await ownerApi(request, url, path);
     } catch (e) {
@@ -373,7 +427,10 @@ export default async function middleware(request) {
 
   try {
     // State changes are POST-only (handled above). A GET to these URLs does nothing.
-    if (path === '/owner/switch' || path === '/owner/lock') return redirect(url, '/');
+    if (path === '/owner/switch' || path === '/owner/lock' || path === '/owner/links') return redirect(url, '/');
+
+    // The footer's quick links, for every visitor (never fails: storage trouble gives an empty list)
+    if (path === '/links.json') return json(200, { links: await currentLinks() });
 
     // Session check only when an owner session cookie is present
     const owner = readCookie(request, 'owner_session') ? await isOwner(request).catch(() => false) : false;

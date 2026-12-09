@@ -443,3 +443,60 @@ test('switch needs a valid scope', async () => {
   assert.equal((await post('/owner/switch', { to: 'paper' }, { cookie: s })).status, 400);
   assert.equal((await post('/owner/switch', { to: 'paper', scope: 'world' }, { cookie: s })).status, 400);
 });
+
+// ---- quick links (footer box) -------------------------------------------------------------
+const links = async () => (await (await get('/links.json')).json()).links;
+
+test('visitors get the default quick links until the owner saves a list, even when storage is down', async () => {
+  const defaults = [{ label: 'Secret Santa', url: 'https://secret-santa-rho-ivory.vercel.app/' }];
+  assert.deepEqual(await links(), defaults);
+  redisDown = true;
+  const res = await get('/links.json');
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).links, defaults);
+});
+
+test('the owner saves quick links, everyone sees them, and Dev Mode closes 10 seconds later', async () => {
+  const s = await setUp();
+  const list = [{ label: 'AbhiNova', url: 'https://abhinova.theabhinavsaxena.in' }, { label: '  Notes  ', url: 'https://example.com/a?b=1' }];
+  const res = await post('/owner/links', { links: list }, { cookie: s });
+  assert.equal(res.status, 200);
+  assert.match(setCookies(res).find((c) => c.startsWith('owner_session=')), /Max-Age=10;/);
+  assert.deepEqual(await links(), [
+    { label: 'AbhiNova', url: 'https://abhinova.theabhinavsaxena.in/' },
+    { label: 'Notes', url: 'https://example.com/a?b=1' },
+  ]);
+  assert.equal((await post('/owner/links', { links: [] }, { cookie: s })).status, 401, 'the old session is closed');
+  assert.equal((await post('/owner/links', { links: [] }, { cookie: sessionFrom(res) })).status, 200, 'an empty list clears the box');
+  assert.deepEqual(await links(), []);
+});
+
+test('quick links refuse unsafe or oversized input and store nothing', async () => {
+  let s = await setUp();
+  const bad = [
+    [{ label: 'x', url: 'javascript:alert(1)' }],
+    [{ label: 'x', url: 'http://plain.example' }],
+    [{ label: 'x', url: 'data:text/html,hi' }],
+    [{ label: 'x', url: 'https://user:pass@example.com' }],
+    [{ label: 'x', url: 'not a url' }],
+    [{ label: '', url: 'https://example.com' }],
+    [{ label: 'x'.repeat(41), url: 'https://example.com' }],
+    [{ label: 'x', url: 'https://example.com/' + 'a'.repeat(300) }],
+    Array.from({ length: 9 }, (_, i) => ({ label: `L${i}`, url: 'https://example.com' })),
+    'not a list',
+  ];
+  for (const b of bad) {
+    const res = await post('/owner/links', { links: b }, { cookie: s });
+    assert.equal(res.status, 400, JSON.stringify(b).slice(0, 50));
+  }
+  assert.equal(db.get('site:links'), undefined);
+});
+
+test('visitors and other sites cannot change the quick links', async () => {
+  const s = await setUp();
+  const list = { links: [{ label: 'x', url: 'https://evil.example' }] };
+  assert.equal((await post('/owner/links', list)).status, 401);
+  assert.equal((await post('/owner/links', list, { cookie: s, origin: 'https://evil.example' })).status, 403);
+  assert.equal(location(await get('/owner/links')), `${BASE}/`, 'a GET does nothing');
+  assert.equal(db.get('site:links'), undefined);
+});

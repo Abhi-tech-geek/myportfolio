@@ -1,0 +1,255 @@
+---
+// Quick links: a small box at the very bottom of every page, shown to everyone.
+// The links live in storage (middleware.js, GET /links.json) and are edited here in Dev Mode:
+// the "Edit" button only appears while Dev Mode is open, and saving is checked on the server.
+// Colours come from the surrounding text (currentColor), so the box fits Neon and Paper alike.
+---
+<aside class="ql" data-ql hidden aria-labelledby="ql-title">
+  <span class="ql-title" id="ql-title">Quick links</span>
+  <ul class="ql-list" data-ql-list></ul>
+  <button type="button" class="ql-edit" data-ql-edit hidden>Edit</button>
+</aside>
+
+<dialog class="qd" data-ql-dialog aria-labelledby="qd-title">
+  <div class="qd-top">
+    <h2 id="qd-title">Quick links</h2>
+    <button type="button" class="qd-x" data-qd-close aria-label="Close">✕</button>
+  </div>
+  <p class="qd-help">Shown to everyone at the bottom of the site. Up to 8 links, each starting with https://</p>
+  <form data-qd-form novalidate>
+    <ol class="qd-rows" data-qd-rows></ol>
+    <button type="button" class="qd-add" data-qd-add>+ Add link</button>
+    <div class="qd-actions">
+      <button type="submit" class="qd-save">Save</button>
+      <button type="button" class="qd-cancel" data-qd-close>Cancel</button>
+    </div>
+    <p class="qd-msg" data-qd-msg role="status" aria-live="polite"></p>
+  </form>
+</dialog>
+
+<style>
+  .ql {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 6px 12px;
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .ql[hidden] { display: none; }
+  .ql-title { font-weight: 600; opacity: 0.75; }
+  .ql-list { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; padding: 0; list-style: none; }
+  .ql-list :global(a) {
+    display: inline-block;
+    padding-block: 4px;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+  }
+  .ql-list :global(a:hover) { opacity: 0.8; }
+  .ql-list :global(.ql-empty) { opacity: 0.6; }
+  .ql-edit {
+    min-height: 28px;
+    padding: 0 10px;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .ql-edit[hidden] { display: none; }
+  .ql :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+  /* Editor: same dark look as the other Dev Mode dialogs */
+  .qd {
+    width: min(520px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 20px;
+    border: 1px solid #3a3a3a;
+    border-radius: 16px;
+    background: #141414;
+    color: #eee;
+    font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .qd::backdrop { background: rgba(0, 0, 0, 0.55); }
+  .qd-top { display: flex; justify-content: space-between; align-items: center; }
+  .qd h2 { margin: 0; font: 600 19px/1.2 system-ui, sans-serif; letter-spacing: 0; }
+  .qd-x { width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: #bbb; font-size: 16px; cursor: pointer; }
+  .qd-x:hover { background: #262626; color: #fff; }
+  .qd-help { margin: 6px 0 14px; color: #aaa; font-size: 13.5px; }
+  .qd-rows { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .qd-rows :global(li) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 40px; gap: 8px; }
+  @media (max-width: 520px) {
+    .qd-rows :global(li) { grid-template-columns: minmax(0, 1fr) 40px; padding-bottom: 10px; border-bottom: 1px solid #2a2a2a; }
+    .qd-rows :global(li input[name='url']) { grid-column: 1; grid-row: 2; }
+    .qd-rows :global(li .qd-del) { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+  }
+  .qd-rows :global(input) {
+    min-width: 0;
+    min-height: 42px;
+    padding: 0 10px;
+    border: 1px solid #555;
+    border-radius: 8px;
+    background: #1d1d1d;
+    color: #fff;
+    font: 16px system-ui, sans-serif; /* 16px stops iOS from zooming in */
+  }
+  .qd-rows :global(input[aria-invalid='true']) { border-color: #ff8a80; }
+  .qd-rows :global(.qd-del) { border: 1px solid #444; border-radius: 8px; background: transparent; color: #bbb; font-size: 15px; cursor: pointer; }
+  .qd-rows :global(.qd-del:hover) { color: #fff; border-color: #777; }
+  .qd-add { margin-top: 12px; min-height: 38px; padding: 0 12px; border: 1px dashed #555; border-radius: 8px; background: transparent; color: #ccc; font: inherit; cursor: pointer; }
+  .qd-add:disabled { opacity: 0.45; cursor: default; }
+  .qd-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .qd-save { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #a78bfa; color: #111; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  .qd-save:disabled { opacity: 0.6; cursor: wait; }
+  .qd-cancel { min-height: 44px; padding: 0 16px; border: 1px solid #444; border-radius: 10px; background: transparent; color: #ccc; font: inherit; cursor: pointer; }
+  .qd-msg { margin: 12px 0 0; min-height: 1.4em; font-size: 14px; color: #ffd27a; }
+  .qd-msg[data-ok] { color: #7ee2a8; }
+  .qd :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+</style>
+
+<script>
+  type Link = { label: string; url: string };
+  const MAX = 8;
+  const box = document.querySelector<HTMLElement>('[data-ql]');
+  const list = document.querySelector<HTMLUListElement>('[data-ql-list]');
+  const editBtn = document.querySelector<HTMLButtonElement>('[data-ql-edit]');
+  const dialog = document.querySelector<HTMLDialogElement>('[data-ql-dialog]');
+
+  // Same rule as the server: https only, so a link can never run script on the site
+  const safeUrl = (raw: string) => {
+    try {
+      const u = new URL(raw.trim());
+      return u.protocol === 'https:' && !u.username && !u.password ? u.href : null;
+    } catch { return null; }
+  };
+  const ownerOpen = () => {
+    const m = document.cookie.match(/(?:^|;\s*)owner_ui=(\d+)/);
+    return !!m && Number(m[1]) > Date.now() / 1000;
+  };
+
+  let current: Link[] = [];
+  const render = () => {
+    if (!box || !list) return;
+    const items = current.flatMap((l) => {
+      const href = safeUrl(l.url);
+      if (!href || !l.label) return [];
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = l.label;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const li = document.createElement('li');
+      li.append(a);
+      return [li];
+    });
+    const owner = ownerOpen();
+    if (!items.length && owner) {
+      const li = document.createElement('li');
+      li.className = 'ql-empty';
+      li.textContent = 'No links yet';
+      items.push(li);
+    }
+    list.replaceChildren(...items);
+    if (editBtn) editBtn.hidden = !owner;
+    box.hidden = items.length === 0;
+  };
+
+  fetch('/links.json', { cache: 'no-store', credentials: 'same-origin' })
+    .then((r) => (r.ok ? r.json() : { links: [] }))
+    .then((d) => { current = Array.isArray(d?.links) ? d.links : []; })
+    .catch(() => { current = []; })
+    .finally(render);
+
+  // ---- editor (Dev Mode only; the server re-checks everything) ---------------------------------
+  if (box && editBtn && dialog) {
+    const rows = dialog.querySelector<HTMLOListElement>('[data-qd-rows]')!;
+    const form = dialog.querySelector<HTMLFormElement>('[data-qd-form]')!;
+    const add = dialog.querySelector<HTMLButtonElement>('[data-qd-add]')!;
+    const save = dialog.querySelector<HTMLButtonElement>('.qd-save')!;
+    const msg = dialog.querySelector<HTMLElement>('[data-qd-msg]')!;
+    const say = (t: string, ok = false) => { msg.textContent = t; msg.toggleAttribute('data-ok', ok); };
+
+    const row = (l: Link = { label: '', url: '' }) => {
+      const li = document.createElement('li');
+      const label = Object.assign(document.createElement('input'), { name: 'label', value: l.label, placeholder: 'Name', maxLength: 40, autocomplete: 'off' });
+      const url = Object.assign(document.createElement('input'), { name: 'url', value: l.url, placeholder: 'https://…', maxLength: 300, type: 'url', autocomplete: 'off', inputMode: 'url' });
+      label.setAttribute('aria-label', 'Link name');
+      url.setAttribute('aria-label', 'Link address');
+      const del = Object.assign(document.createElement('button'), { type: 'button', className: 'qd-del', textContent: '✕' });
+      del.setAttribute('aria-label', 'Remove this link');
+      del.addEventListener('click', () => { li.remove(); sync(); });
+      li.append(label, url, del);
+      rows.append(li);
+      sync();
+      return li;
+    };
+    const sync = () => { add.disabled = rows.children.length >= MAX; };
+
+    editBtn.addEventListener('click', () => {
+      rows.replaceChildren();
+      (current.length ? current : [{ label: '', url: '' }]).forEach((l) => row(l));
+      say('');
+      dialog.showModal();
+      rows.querySelector('input')?.focus();
+    });
+    add.addEventListener('click', () => row().querySelector('input')?.focus());
+    dialog.querySelectorAll('[data-qd-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const links: Link[] = [];
+      let bad: HTMLInputElement | null = null;
+      for (const li of rows.querySelectorAll('li')) {
+        const [label, url] = li.querySelectorAll('input');
+        label.removeAttribute('aria-invalid');
+        url.removeAttribute('aria-invalid');
+        const l = label.value.trim();
+        const u = url.value.trim();
+        if (!l && !u) continue; // empty rows are simply dropped
+        if (!l) { label.setAttribute('aria-invalid', 'true'); bad ??= label; continue; }
+        const href = safeUrl(u);
+        if (!href) { url.setAttribute('aria-invalid', 'true'); bad ??= url; continue; }
+        links.push({ label: l, url: href });
+      }
+      if (bad) { say('Every link needs a name and an address that starts with https://'); bad.focus(); return; }
+
+      save.disabled = true;
+      say('Saving…');
+      try {
+        const res = await fetch('/owner/links', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ links }),
+        });
+        let data: any = null;
+        try { data = await res.json(); } catch {}
+        if (res.ok && data?.ok) {
+          current = data.links;
+          render();
+          say(`Saved. Dev Mode locks in ${data.locksIn}s.`, true);
+          setTimeout(() => location.reload(), 1200);
+          return;
+        }
+        say(
+          data?.error === 'signed-out' ? 'Dev Mode has closed. Open it again from the lock in the footer.'
+          : data?.error === 'bad-links' ? 'Check the links: up to 8, each with a name and an https:// address.'
+          : res.status === 404 || res.status === 405 ? 'Saving only works on the live site.'
+          : 'Could not save right now. Try again in a minute.',
+        );
+      } catch {
+        say('Saving only works on the live site.');
+      }
+      save.disabled = false;
+    });
+  }
+</script>

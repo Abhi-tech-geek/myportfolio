@@ -9,5 +9,11 @@
 // OWNER_KEY_SHA256: SHA-256 (hex) of the owner key. Only the hash lives in the repo; the key itself
 //   is kept privately by the owner. A long random key cannot be recovered from its hash.
 //   To rotate: generate a new key, put its SHA-256 here, deploy. Old unlocks stop working at once.
+//
+// QUICK_LINKS: the small "Quick links" box at the bottom of every page, until the owner saves a
+//   list in Dev Mode (after that the saved list is used, even an empty one). https:// only.
 export const LIVE_UI = 'neon';
+export const QUICK_LINKS = [
+  { label: 'Secret Santa', url: 'https://secret-santa-rho-ivory.vercel.app/' },
+];
 export const OWNER_KEY_SHA256 = 'e2c588436179aaa5604b816c3ecc3e00fc2ca5d1d4d7fdec62fed3f879e8a00a';
