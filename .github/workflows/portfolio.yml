@@ -1,0 +1,72 @@
+# Tests for the portfolio site (portfolio/).
+#   push / pull request : unit tests, build, then browser tests in Chrome, Firefox, WebKit (iPhone)
+#                         and Android Chrome
+#   every morning       : read-only health check of the live site (pages up, security headers,
+#                         Dev Mode refusing visitors). A failed run emails the repository owner.
+name: Portfolio tests
+
+on:
+  push:
+    branches: [main]
+    paths: ['portfolio/**', '.github/workflows/portfolio.yml']
+  pull_request:
+    paths: ['portfolio/**', '.github/workflows/portfolio.yml']
+  schedule:
+    - cron: '30 3 * * *' # 03:30 UTC = 09:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: portfolio
+
+jobs:
+  test:
+    name: Unit + browser tests
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portfolio/package-lock.json
+      - run: npm ci
+      - name: Unit tests (Dev Mode, sign-in, quick links)
+        run: npm test
+      - run: npm run build
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Browser tests
+        run: npm run test:e2e
+      - name: Keep the report when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: portfolio/playwright-report
+          retention-days: 14
+
+  live:
+    name: Live site health check
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portfolio/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:live
