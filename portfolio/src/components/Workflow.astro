@@ -125,8 +125,9 @@ const last = workflow.length - 1;
     border: 1px solid var(--border);
     border-radius: 16px;
     background: var(--surface);
-    transition: border-color 0.4s, background-color 0.4s, opacity 0.4s;
-    opacity: 0.55;
+    /* Steps not reached yet are marked by their border and node only. The text stays at full
+       contrast (dimming the whole card made it unreadable, WCAG 1.4.3). */
+    transition: border-color 0.4s, background-color 0.4s;
   }
   .body h3 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
   .body p { margin-top: 8px; font-size: 15.5px; color: var(--text-2); }
@@ -144,7 +145,7 @@ const last = workflow.length - 1;
 
   /* Reached */
   .step.on .node { border-color: var(--violet); color: var(--text); box-shadow: 0 0 0 6px color-mix(in srgb, var(--violet) 14%, transparent); }
-  .step.on .body { opacity: 1; border-color: var(--border-strong); }
+  .step.on .body { border-color: var(--border-strong); }
   .step.passed .num { opacity: 0; transform: scale(0.4); }
   .step.passed .tick { opacity: 1; transform: none; color: var(--violet); }
 

@@ -166,7 +166,8 @@ const host = p.primary.href.startsWith('https://') && !p.primary.href.includes('
   .rk { color: var(--p); }
   .nm { font-weight: 600; }
   .vb { color: var(--text-3); font-size: 13px; }
-  .ai { padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--p) 18%, transparent); color: var(--p); font-size: 12.5px; }
+  /* A touch of the text colour in the amber keeps the score above 4.5:1 in both themes */
+  .ai { padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--p) 10%, transparent); color: color-mix(in srgb, var(--p) 75%, var(--text)); font-size: 12.5px; }
   .pr { color: var(--text-2); font-size: 13px; }
   @media (max-width: 560px) { .vb, .pr { display: none; } .dep { grid-template-columns: 30px minmax(0, 1fr) auto; } }
   @keyframes slidein { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
@@ -243,7 +244,7 @@ const host = p.primary.href.startsWith('https://') && !p.primary.href.includes('
     border-radius: 999px;
     font-size: 13px;
     color: var(--p);
-    background: color-mix(in srgb, var(--p) 14%, transparent);
+    background: color-mix(in srgb, var(--p) 10%, transparent); /* 10%, not 14%: keeps the label above 4.5:1 */
     animation: popin 0.5s var(--ease-spring) both;
     animation-delay: calc(1s + var(--d) * 0.12s);
   }
