@@ -33,7 +33,7 @@ const external = (url: string) => url.startsWith('https://');
     <h2 id="nd-title">Currently</h2>
     <button type="button" class="qd-x" data-nd-close aria-label="Close">✕</button>
   </div>
-  <p class="qd-help">Shown to everyone under the hero. Up to 60 characters each. The link is optional: a page on this site (/abhinova) or an https:// address.</p>
+  <p class="qd-help">Shown to everyone under the hero. Up to 60 characters each. The link is optional: a page on this site (abhinova) or another site (example.com). The / or https:// is added for you.</p>
   <form data-nd-form novalidate>
     <div class="nd-rows">
       {ROWS.map(({ key, label }) => (
@@ -70,7 +70,35 @@ const external = (url: string) => url.startsWith('https://');
   }
   .now-k { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
   .now-v { font-family: var(--f-serif); font-size: 21px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
-  .now-v :global(a) { display: inline-block; padding-block: 4px; margin-block: -4px; } /* 24px+ tap target */
+  /* Links look like links: accent underline plus an arrow (↗ another site, → a page here).
+     The arrow is CSS only, so it is not part of the text that screen readers and tests read. */
+  .now-v :global(a) {
+    display: inline-block;
+    padding-block: 4px;
+    margin-block: -4px; /* 24px+ tap target */
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.2em;
+    transition: color 0.15s, text-decoration-color 0.15s;
+  }
+  .now-v :global(a)::after {
+    content: '→';
+    content: '→' / '';
+    display: inline-block;
+    margin-left: 0.3em;
+    font-family: var(--f-sans);
+    font-size: 0.8em;
+    color: var(--accent);
+    transition: transform 0.15s;
+  }
+  .now-v :global(a[target='_blank'])::after { content: '↗'; content: '↗' / ''; }
+  .now-v :global(a:hover) { color: var(--accent); text-decoration-color: var(--accent); }
+  .now-v :global(a:hover)::after { transform: translateX(3px); }
+  .now-v :global(a[target='_blank']:hover)::after { transform: translate(2px, -2px); }
+  @media (prefers-reduced-motion: reduce) {
+    .now-v :global(a), .now-v :global(a)::after { transition: none; }
+  }
   /* Sits in the strip's top-right corner, so the three columns keep their layout */
   .now-edit { position: absolute; top: 8px; right: var(--gutter, 0); color: var(--ink-2); }
 
@@ -99,6 +127,14 @@ const external = (url: string) => url.startsWith('https://');
       const p = new URL(u);
       return p.protocol === 'https:' && !p.username && !p.password ? p.href : null;
     } catch { return null; }
+  };
+  // In the editor: "example.com" or "http://example.com" becomes "https://example.com"; "abhinova" becomes "/abhinova"
+  const tidy = (raw: string) => {
+    const v = raw.trim();
+    if (!v || v.startsWith('/')) return v;
+    if (/^http:\/\//i.test(v)) return 'https://' + v.slice(7);
+    if (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(v)) return v; // has a scheme (javascript: stays and is refused)
+    return v.includes('.') ? 'https://' + v : '/' + v;
   };
   const ownerOpen = () => {
     const m = document.cookie.match(/(?:^|;\s*)owner_ui=(\d+)/);
@@ -154,6 +190,7 @@ const external = (url: string) => url.startsWith('https://');
       fields('working')[0].focus();
     });
     dialog.querySelectorAll('[data-nd-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+    KEYS.forEach((k) => { const [, u] = fields(k); u.addEventListener('blur', () => { u.value = tidy(u.value); }); });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -164,6 +201,7 @@ const external = (url: string) => url.startsWith('https://');
         t.removeAttribute('aria-invalid');
         u.removeAttribute('aria-invalid');
         const text = t.value.trim();
+        u.value = tidy(u.value);
         const url = safeUrl(u.value);
         if (!text) { t.setAttribute('aria-invalid', 'true'); bad ??= t; }
         if (url === null) { u.setAttribute('aria-invalid', 'true'); bad ??= u; }
