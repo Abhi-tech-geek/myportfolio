@@ -1,0 +1,40 @@
+---
+// Real screenshots of a project, for both designs (colours come from the surrounding text).
+// The first shot is shown large; the rest sit two to a row; phone shots are narrower and centred.
+// Each opens the full-size image in a new tab.
+import { Image } from 'astro:assets';
+import type { Shot } from '../data/projects';
+
+interface Props { shots: Shot[]; name: string }
+const { shots, name } = Astro.props;
+---
+<div class="shots">
+  {shots.map((s, i) => (
+    <figure class:list={['shot', { lead: i === 0, phone: s.phone }]}>
+      <a href={s.src.src} target="_blank" rel="noopener" aria-label={`Open full size: ${s.alt}`}>
+        <Image
+          src={s.src}
+          alt={s.alt}
+          widths={s.phone ? [320, 640] : i === 0 ? [640, 960, 1280, 1920] : [480, 720, 960]}
+          sizes={s.phone ? '320px' : i === 0 ? '(max-width: 900px) 100vw, 900px' : '(max-width: 700px) 100vw, 450px'}
+          loading={i === 0 ? 'eager' : 'lazy'}
+        />
+      </a>
+      <figcaption>{s.caption}</figcaption>
+    </figure>
+  ))}
+</div>
+<p class="shots-note">Screenshots of the live {name} open beta.</p>
+
+<style>
+  .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
+  .shot { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .shot.lead, .shot.phone { grid-column: 1 / -1; }
+  .shot.phone { width: min(320px, 100%); justify-self: center; }
+  .shot a { display: block; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
+  .shot a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  .shot :global(img) { display: block; width: 100%; height: auto; }
+  .shot figcaption { font-size: 15px; line-height: 1.5; opacity: 0.8; }
+  .shots-note { margin-top: 18px; font-size: 13px; opacity: 0.65; }
+  @media (max-width: 700px) { .shots { grid-template-columns: minmax(0, 1fr); } }
+</style>

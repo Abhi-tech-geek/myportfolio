@@ -2,6 +2,7 @@
 // Runs against `astro preview` of dist/, so build first (npm run build). Neon is served at /,
 // Paper at /v2 (locally there is no middleware, so both designs can be tested side by side).
 // The live-site checks have their own config: playwright.live.config.ts (npm run test:live).
+// Astro allows one preview server at a time: stop any other `astro preview` before running these.
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4329;

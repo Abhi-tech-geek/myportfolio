@@ -1,4 +1,12 @@
+import type { ImageMetadata } from 'astro';
+import abhinovaResult from '../assets/shots/abhinova-3.png';
+import abhinovaHome from '../assets/shots/abhinova-1.png';
+import abhinovaStudio from '../assets/shots/abhinova-2.png';
+import abhinovaPhone from '../assets/shots/abhinova-mobile.png';
+
 export type Feature = { title: string; desc: string };
+/** Real screenshots of the live app; `phone` ones are shown narrower */
+export type Shot = { src: ImageMetadata; alt: string; caption: string; phone?: boolean };
 export type Metric = { value: string; count?: number; label: string };
 
 export type Project = {
@@ -23,6 +31,7 @@ export type Project = {
   featuresLead?: string;
   features: Feature[];
   highlights?: Feature[];
+  shots?: Shot[];
   stack: string[];
   metrics: Metric[];
   runLocally?: { comment?: string; cmd?: string }[];
@@ -243,7 +252,8 @@ const all: Project[] = [
     featuresTitle: 'Key features',
     features: [
       { title: 'AI Chat', desc: 'Streaming replies, chat history, model selection, and a fallback across AI providers so the app stays up when one is busy.' },
-      { title: 'QA Studio', desc: 'Eight tools for testers: test cases, bug reports, edge cases, API tests with curl, SQL checks, test data, regression checklists and Playwright or Selenium snippets, with CSV and Markdown export.' },
+      { title: 'QA Studio', desc: 'Ten tools for testers: requirements to test cases with coverage, tests for a live page with an accessibility check, bug reports from notes or a screenshot, edge cases, API tests with curl, regression checklists, SQL checks, test data and automation snippets, with CSV and Markdown export.' },
+      { title: 'Interview & resume', desc: 'Interview practice and a resume guide for testers.' },
       { title: 'Document Q&A', desc: 'Upload PDF, Word, Excel, PowerPoint, CSV or code files and ask questions. Answers cite their sources.' },
       { title: 'Projects', desc: 'Project spaces with custom instructions, notes and their own knowledge base. Every chat in a project answers from its data.' },
       { title: 'Code Studio', desc: 'Open a local folder in the browser and ask the AI to explain, fix or refactor. Changes come back as diffs you review before anything is saved.' },
@@ -257,9 +267,33 @@ const all: Project[] = [
       { title: 'Fast from India', desc: 'Served from the Mumbai region next to the database, so page responses dropped from 1.3 to 2.5 s to about 0.3 s. The open-beta entry went from three redirects to one.' },
       { title: 'Audited and upgraded', desc: 'A full production audit with every finding fixed, and an upgrade from Next.js 14 to 16 with no critical or high-severity production dependency vulnerabilities left.' },
     ],
+    // Captured from the live open beta (no sign-in). The first is the app's own built-in sample.
+    shots: [
+      {
+        src: abhinovaResult,
+        alt: 'AbhiNova QA Studio showing 6 of 6 requirements covered at 100%, a traceability list from R1 to R6, and the first generated test cases with priority and type labels',
+        caption: 'The built-in sample in QA Studio: six requirements become ten test cases, each traced to the requirement it checks, with coverage counted.',
+      },
+      {
+        src: abhinovaHome,
+        alt: 'AbhiNova home screen with the tagline Your AI testing partner, three starting points and the message box',
+        caption: 'Start from a requirement, a page link or a screenshot.',
+      },
+      {
+        src: abhinovaStudio,
+        alt: 'QA Studio listing its tools: Requirements to Tests plus Coverage, Test This Page, Bug Report Formatter, Test Case Generator, Edge Case Generator and API Testing Helper',
+        caption: 'QA Studio: ten tools for testers, each with a "Try an example" button.',
+      },
+      {
+        src: abhinovaPhone,
+        alt: 'AbhiNova home screen on a phone',
+        caption: 'The same app on a phone.',
+        phone: true,
+      },
+    ],
     stack: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'Framer Motion', 'Supabase', 'pgvector', 'Groq', 'Google Gemini', 'Vercel'],
     metrics: [
-      { value: '8', count: 8, label: 'QA Studio tools' },
+      { value: '10', count: 10, label: 'QA Studio tools' },
       { value: '200+', label: 'Automated checks' },
       { value: '3', count: 3, label: 'Languages: English, Hindi, Hinglish' },
       { value: '~0.3 s', label: 'Page response from Mumbai' },
