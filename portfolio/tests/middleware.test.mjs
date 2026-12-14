@@ -492,6 +492,57 @@ test('quick links refuse unsafe or oversized input and store nothing', async () 
   assert.equal(db.get('site:links'), undefined);
 });
 
+// ---- "Currently" strip -------------------------------------------------------------------
+const nowOf = async () => (await (await get('/now.json')).json()).now;
+const NOW_DEFAULT = {
+  working: { text: 'QA Tester at Accenture', url: '' },
+  building: { text: 'AbhiNova AI, live in open beta', url: '/abhinova' },
+  learning: { text: 'AI agents and testing LLM apps', url: '' },
+};
+const nowWith = (patch) => ({ ...NOW_DEFAULT, ...patch });
+
+test('visitors get the default Currently strip until the owner saves one, even when storage is down', async () => {
+  assert.deepEqual(await nowOf(), NOW_DEFAULT);
+  redisDown = true;
+  const res = await get('/now.json');
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).now, NOW_DEFAULT);
+});
+
+test('the owner edits the Currently strip, everyone sees it, and Dev Mode closes 10 seconds later', async () => {
+  const s = await setUp();
+  const now = nowWith({ working: { text: '  Senior QA at Example  ', url: 'https://example.com/team' }, learning: { text: 'Appium', url: '' } });
+  const res = await post('/owner/now', { now }, { cookie: s });
+  assert.equal(res.status, 200);
+  assert.match(setCookies(res).find((c) => c.startsWith('owner_session=')), /Max-Age=10;/);
+  assert.deepEqual(await nowOf(), nowWith({ working: { text: 'Senior QA at Example', url: 'https://example.com/team' }, learning: { text: 'Appium', url: '' } }));
+  assert.equal((await post('/owner/now', { now: NOW_DEFAULT }, { cookie: s })).status, 401, 'the old session is closed');
+});
+
+test('the Currently strip refuses unsafe links, missing lines and long text', async () => {
+  const s = await setUp();
+  const bad = [
+    nowWith({ building: { text: 'x', url: 'javascript:alert(1)' } }),
+    nowWith({ building: { text: 'x', url: '//evil.example/path' } }),
+    nowWith({ building: { text: 'x', url: 'http://plain.example' } }),
+    nowWith({ building: { text: 'x', url: '/page"onmouseover=alert(1)' } }),
+    nowWith({ working: { text: '', url: '' } }),
+    nowWith({ working: { text: 'x'.repeat(61), url: '' } }),
+    { working: NOW_DEFAULT.working, building: NOW_DEFAULT.building },
+    'not an object',
+  ];
+  for (const now of bad) assert.equal((await post('/owner/now', { now }, { cookie: s })).status, 400, JSON.stringify(now).slice(0, 60));
+  assert.equal(db.get('site:now'), undefined);
+});
+
+test('visitors and other sites cannot change the Currently strip', async () => {
+  const s = await setUp();
+  assert.equal((await post('/owner/now', { now: NOW_DEFAULT })).status, 401);
+  assert.equal((await post('/owner/now', { now: NOW_DEFAULT }, { cookie: s, origin: 'https://evil.example' })).status, 403);
+  assert.equal(location(await get('/owner/now')), `${BASE}/`, 'a GET does nothing');
+  assert.equal(db.get('site:now'), undefined);
+});
+
 test('visitors and other sites cannot change the quick links', async () => {
   const s = await setUp();
   const list = { links: [{ label: 'x', url: 'https://evil.example' }] };

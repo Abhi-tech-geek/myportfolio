@@ -1,0 +1,52 @@
+/* Shared look of the Dev Mode editor dialogs (Quick links, Currently strip): the same dark
+   panel as the sign-in dialog, in both designs. Row layouts stay in each component. */
+.qd {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  border: 1px solid #3a3a3a;
+  border-radius: 16px;
+  background: #141414;
+  color: #eee;
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.qd::backdrop { background: rgba(0, 0, 0, 0.55); }
+.qd-top { display: flex; justify-content: space-between; align-items: center; }
+.qd h2 { margin: 0; font: 600 19px/1.2 system-ui, sans-serif; letter-spacing: 0; color: #eee; }
+.qd-x { width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: #bbb; font-size: 16px; cursor: pointer; }
+.qd-x:hover { background: #262626; color: #fff; }
+.qd-help { margin: 6px 0 14px; color: #aaa; font-size: 13.5px; }
+.qd input {
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  background: #1d1d1d;
+  color: #fff;
+  font: 16px system-ui, sans-serif; /* 16px stops iOS from zooming in */
+}
+.qd input[aria-invalid='true'] { border-color: #ff8a80; }
+.qd-add { margin-top: 12px; min-height: 38px; padding: 0 12px; border: 1px dashed #555; border-radius: 8px; background: transparent; color: #ccc; font: inherit; cursor: pointer; }
+.qd-add:disabled { opacity: 0.45; cursor: default; }
+.qd-actions { display: flex; gap: 10px; margin-top: 16px; }
+.qd-save { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #a78bfa; color: #111; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+.qd-save:disabled { opacity: 0.6; cursor: wait; }
+.qd-cancel { min-height: 44px; padding: 0 16px; border: 1px solid #444; border-radius: 10px; background: transparent; color: #ccc; font: inherit; cursor: pointer; }
+.qd-msg { margin: 12px 0 0; min-height: 1.4em; font-size: 14px; color: #ffd27a; }
+.qd-msg[data-ok] { color: #7ee2a8; }
+.qd :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* The small "Edit" button that appears next to editable content while Dev Mode is open */
+.dm-edit {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: 13px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.dm-edit[hidden] { display: none; }
+.dm-edit:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

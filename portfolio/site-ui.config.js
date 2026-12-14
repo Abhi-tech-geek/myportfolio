@@ -16,4 +16,13 @@ export const LIVE_UI = 'neon';
 export const QUICK_LINKS = [
   { label: 'Secret Santa', url: 'https://secret-santa-rho-ivory.vercel.app/' },
 ];
+
+// NOW: the "Currently" strip under the Paper hero (Working / Building / Learning). This is what
+//   search engines read; the owner can change it for visitors in Dev Mode. A link is optional:
+//   a page on this site ('/abhinova') or an https:// address. Text: up to 60 characters.
+export const NOW = {
+  working: { text: 'QA Tester at Accenture', url: '' },
+  building: { text: 'AbhiNova AI, live in open beta', url: '/abhinova' },
+  learning: { text: 'AI agents and testing LLM apps', url: '' },
+};
 export const OWNER_KEY_SHA256 = 'e2c588436179aaa5604b816c3ecc3e00fc2ca5d1d4d7fdec62fed3f879e8a00a';

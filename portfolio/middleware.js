@@ -20,10 +20,10 @@
 //     password signs every other device out
 //   - any failure falls back to the normal public page: a bug here can never take the site down
 import { next, rewrite } from '@vercel/functions/middleware';
-import { LIVE_UI, OWNER_KEY_SHA256, QUICK_LINKS } from './site-ui.config.js';
+import { LIVE_UI, OWNER_KEY_SHA256, QUICK_LINKS, NOW } from './site-ui.config.js';
 
 export const config = {
-  matcher: ['/', '/abhimate', '/aurago', '/discova', '/abhinova', '/v2', '/v2/:path*', '/owner', '/owner/:path*', '/links.json'],
+  matcher: ['/', '/abhimate', '/aurago', '/discova', '/abhinova', '/v2', '/v2/:path*', '/owner', '/owner/:path*', '/links.json', '/now.json'],
 };
 
 const PAGES = new Set(['/', '/abhimate', '/aurago', '/discova', '/abhinova']);
@@ -95,6 +95,7 @@ async function redis(commands) {
 const K = {
   live: 'site:ui', // the design everyone sees, set by the owner's switch
   links: 'site:links', // the footer's quick links, edited in Dev Mode
+  now: 'site:now', // the "Currently" strip under the Paper hero, edited in Dev Mode
   cred: 'owner:cred',
   secret: 'owner:secret',
   all: 'owner:fail:all',
@@ -156,6 +157,49 @@ async function currentLinks() {
     return value;
   } catch {
     return linksCache.value ?? defaultLinks();
+  }
+}
+
+// "Currently" strip: exactly three lines (working / building / learning), each a short text and an
+// optional link. A link is either a page on this site ('/abhinova') or an https:// address, so a
+// stored value can never run script or point at a protocol-relative host ('//evil').
+const NOW_KEYS = ['working', 'building', 'learning'];
+function cleanNow(value) {
+  if (!value || typeof value !== 'object') return null;
+  const out = {};
+  for (const key of NOW_KEYS) {
+    const item = value[key];
+    const text = typeof item?.text === 'string' ? item.text.trim() : '';
+    const raw = typeof item?.url === 'string' ? item.url.trim() : '';
+    if (!text || text.length > 60) return null;
+    let url = '';
+    if (raw && /^\/(?!\/)[A-Za-z0-9/_#-]{0,80}$/.test(raw)) url = raw;
+    else if (raw) {
+      let u;
+      try { u = new URL(raw); } catch { return null; }
+      if (u.protocol !== 'https:' || u.username || u.password || raw.length > 300) return null;
+      url = u.href;
+    }
+    out[key] = { text, url };
+  }
+  return out;
+}
+
+const defaultNow = () => cleanNow(NOW);
+let nowCache = { value: null, at: 0 };
+async function currentNow() {
+  if (!store()) return defaultNow();
+  if (nowCache.value && Date.now() - nowCache.at < cacheMs()) return nowCache.value;
+  try {
+    const [raw] = await redis([['GET', K.now]]);
+    let value = defaultNow();
+    if (raw !== null) {
+      try { value = cleanNow(JSON.parse(raw)) ?? defaultNow(); } catch {}
+    }
+    nowCache = { value, at: Date.now() };
+    return value;
+  } catch {
+    return nowCache.value ?? defaultNow();
   }
 }
 
@@ -326,7 +370,7 @@ async function ownerApi(request, url, path) {
   if (!store()) return json(503, { error: 'storage-missing' });
 
   const ip = clientIp(request);
-  const body = await readJson(request, path === '/owner/links' ? LINKS_BODY : MAX_BODY);
+  const body = await readJson(request, path === '/owner/links' || path === '/owner/now' ? LINKS_BODY : MAX_BODY);
   if (!body) return json(400, { error: 'bad-request' });
 
   if (path === '/owner/login') {
@@ -393,6 +437,17 @@ async function ownerApi(request, url, path) {
     return json(200, { ok: true, links, locksIn: AFTER_CHANGE_TTL }, await makeSession(secret, cred.ver, AFTER_CHANGE_TTL));
   }
 
+  if (path === '/owner/now') {
+    if (!(await isOwner(request))) return json(401, { error: 'signed-out' });
+    const now = cleanNow(body.now);
+    if (!now) return json(400, { error: 'bad-now' });
+    const { cred, secret } = await loadAuth();
+    await redis([['SET', K.now, JSON.stringify(now)]]);
+    nowCache = { value: now, at: Date.now() };
+    await closeSession(request);
+    return json(200, { ok: true, now, locksIn: AFTER_CHANGE_TTL }, await makeSession(secret, cred.ver, AFTER_CHANGE_TTL));
+  }
+
   if (path === '/owner/password') {
     if (!(await isOwner(request))) return json(401, { error: 'signed-out' });
     // isOwner() verified this cookie; its signature identifies the session (independent of IP)
@@ -417,7 +472,7 @@ export default async function middleware(request) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
 
-  if (request.method === 'POST' && ['/owner/login', '/owner/setup', '/owner/password', '/owner/switch', '/owner/lock', '/owner/links'].includes(path)) {
+  if (request.method === 'POST' && ['/owner/login', '/owner/setup', '/owner/password', '/owner/switch', '/owner/lock', '/owner/links', '/owner/now'].includes(path)) {
     try {
       return await ownerApi(request, url, path);
     } catch (e) {
@@ -427,10 +482,12 @@ export default async function middleware(request) {
 
   try {
     // State changes are POST-only (handled above). A GET to these URLs does nothing.
-    if (path === '/owner/switch' || path === '/owner/lock' || path === '/owner/links') return redirect(url, '/');
+    if (['/owner/switch', '/owner/lock', '/owner/links', '/owner/now'].includes(path)) return redirect(url, '/');
 
-    // The footer's quick links, for every visitor (never fails: storage trouble gives an empty list)
+    // The footer's quick links and the "Currently" strip, for every visitor. Never fails:
+    // storage trouble gives the last known value or the defaults from site-ui.config.js.
     if (path === '/links.json') return json(200, { links: await currentLinks() });
+    if (path === '/now.json') return json(200, { now: await currentNow() });
 
     // Session check only when an owner session cookie is present
     const owner = readCookie(request, 'owner_session') ? await isOwner(request).catch(() => false) : false;

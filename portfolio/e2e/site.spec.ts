@@ -30,7 +30,7 @@ function watchErrors(page: Page) {
     if (m.type() !== 'error') return;
     const text = m.text();
     // Locally there is no middleware, so /links.json is a 404 by design
-    if (/links\.json|Failed to load resource.*404/.test(text + (m.location().url ?? ''))) return;
+    if (/(links|now)\.json|Failed to load resource.*404/.test(text + (m.location().url ?? ''))) return;
     errors.push(`console: ${text}`);
   });
   return errors;
@@ -195,6 +195,63 @@ test.describe('controls', () => {
       await page.route('**/links.json', (route) => route.fulfill({ json: { links: [] } }));
       await page.goto(path);
       await expect(page.locator('[data-ql]')).toBeHidden();
+    });
+  }
+
+  test('Paper: the Currently strip shows the saved lines and only safe links', async ({ page }) => {
+    await page.route('**/now.json', (route) =>
+      route.fulfill({
+        json: {
+          now: {
+            working: { text: 'Senior QA at Example', url: 'https://example.com/' },
+            building: { text: 'Something new', url: 'javascript:alert(1)' },
+            learning: { text: 'Appium', url: '/abhimate' },
+          },
+        },
+      }),
+    );
+    await page.goto('/v2');
+    const strip = page.locator('[data-now]');
+    await expect(strip.locator('[data-now-row="working"] a')).toHaveText('Senior QA at Example');
+    await expect(strip.locator('[data-now-row="working"] a')).toHaveAttribute('target', '_blank');
+    await expect(strip.locator('[data-now-row="building"] [data-now-v]')).toHaveText('Something new');
+    await expect(strip.locator('[data-now-row="building"] a'), 'an unsafe link stays plain text').toHaveCount(0);
+    await expect(strip.locator('[data-now-row="learning"] a')).toHaveAttribute('href', '/abhimate');
+    await expect(strip.locator('[data-now-edit]')).toBeHidden();
+  });
+
+  test('Paper: without saved lines, the strip keeps the built-in defaults', async ({ page }) => {
+    await page.goto('/v2'); // locally /now.json is a 404
+    await expect(page.locator('[data-now-row="building"] a')).toHaveAttribute('href', '/abhinova');
+    await expect(page.locator('[data-now-row="working"] [data-now-v]')).toHaveText('QA Tester at Accenture');
+  });
+
+  for (const [name, path, open, dialogSel] of [
+    ['Currently strip', '/v2', '[data-now-edit]', '[data-now-dialog]'],
+    ['Quick links', '/', '[data-ql-edit]', '[data-ql-dialog]'],
+  ] as const) {
+    test(`${name}: Edit appears in Dev Mode and the editor fits the screen`, async ({ page, context, baseURL }) => {
+      const exp = Math.floor(Date.now() / 1000) + 600;
+      await context.addCookies([{ name: 'owner_ui', value: String(exp), url: baseURL! }]); // marker only; saving is checked on the server
+      await page.route('**/links.json', (route) => route.fulfill({ json: { links: [{ label: 'Secret Santa', url: 'https://secret-santa-rho-ivory.vercel.app/' }] } }));
+      await page.goto(path);
+      await page.locator(open).click();
+      const dialog = page.locator(dialogSel);
+      await expect(dialog).toBeVisible();
+      const box = (await dialog.boundingBox())!;
+      const view = page.viewportSize()!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+      const input = dialog.locator('input').first();
+      await expect(input).not.toHaveValue('');
+      expect(parseFloat(await input.evaluate((el) => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+      // An unsafe link is refused before anything is sent
+      const url = dialog.locator('input[name="url"]').first();
+      await url.fill('javascript:alert(1)');
+      await dialog.locator('.qd-save').click();
+      await expect(url).toHaveAttribute('aria-invalid', 'true');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
     });
   }
 

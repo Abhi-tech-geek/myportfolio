@@ -1,0 +1,203 @@
+---
+// The "Currently" strip under the Paper hero: Working / Building / Learning.
+// The page is built with the defaults from site-ui.config.js (what search engines read). On load,
+// the latest version saved in Dev Mode comes from GET /now.json and replaces it if different.
+// While Dev Mode is open an "Edit" button appears; saving is checked on the server (middleware.js).
+import { NOW } from '../../site-ui.config.js';
+import '../styles/dev-dialog.css';
+
+const ROWS = [
+  { key: 'working', label: 'Working' },
+  { key: 'building', label: 'Building' },
+  { key: 'learning', label: 'Learning' },
+] as const;
+const external = (url: string) => url.startsWith('https://');
+---
+<section class="wrap now" aria-label="What I'm doing now" data-now>
+  {ROWS.map(({ key, label }) => {
+    const { text, url } = NOW[key];
+    return (
+      <div data-now-row={key}>
+        <span class="now-k">{label}</span>
+        <span class="now-v" data-now-v>
+          {url ? <a href={url} {...(external(url) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{text}</a> : text}
+        </span>
+      </div>
+    );
+  })}
+  <button type="button" class="dm-edit now-edit" data-now-edit hidden>Edit</button>
+</section>
+
+<dialog class="qd" data-now-dialog aria-labelledby="nd-title">
+  <div class="qd-top">
+    <h2 id="nd-title">Currently</h2>
+    <button type="button" class="qd-x" data-nd-close aria-label="Close">✕</button>
+  </div>
+  <p class="qd-help">Shown to everyone under the hero. Up to 60 characters each. The link is optional: a page on this site (/abhinova) or an https:// address.</p>
+  <form data-nd-form novalidate>
+    <div class="nd-rows">
+      {ROWS.map(({ key, label }) => (
+        <fieldset class="nd-row" data-nd-row={key}>
+          <legend>{label}</legend>
+          <input name="text" maxlength="60" autocomplete="off" aria-label={`${label}: text`} placeholder="What you are doing" />
+          <input name="url" maxlength="300" autocomplete="off" inputmode="url" aria-label={`${label}: link (optional)`} placeholder="Link (optional)" />
+        </fieldset>
+      ))}
+    </div>
+    <div class="qd-actions">
+      <button type="submit" class="qd-save">Save</button>
+      <button type="button" class="qd-cancel" data-nd-close>Cancel</button>
+    </div>
+    <p class="qd-msg" data-nd-msg role="status" aria-live="polite"></p>
+  </form>
+</dialog>
+
+<style>
+  .now {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-block: 1px solid var(--rule);
+    margin-bottom: clamp(24px, 4vw, 48px);
+  }
+  .now > div { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; }
+  .now > div + div { border-top: 1px solid var(--rule); }
+  @media (min-width: 760px) {
+    .now { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .now > div { padding: 22px 24px; }
+    .now > div:first-child { padding-left: 0; }
+    .now > div + div { border-top: 0; border-left: 1px solid var(--rule); }
+  }
+  .now-k { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+  .now-v { font-family: var(--f-serif); font-size: 21px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+  .now-v :global(a) { display: inline-block; padding-block: 4px; margin-block: -4px; } /* 24px+ tap target */
+  /* Sits in the strip's top-right corner, so the three columns keep their layout */
+  .now-edit { position: absolute; top: 8px; right: var(--gutter, 0); color: var(--ink-2); }
+
+  /* Editor rows (the dialog itself is styled in styles/dev-dialog.css) */
+  .nd-rows { display: flex; flex-direction: column; gap: 12px; }
+  .nd-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; border: 0; }
+  .nd-row legend { padding: 0; margin-bottom: 6px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #b9a8ff; }
+  @media (max-width: 520px) { .nd-row { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<script>
+  type Line = { text: string; url: string };
+  type Now = Record<'working' | 'building' | 'learning', Line>;
+  const KEYS = ['working', 'building', 'learning'] as const;
+
+  const strip = document.querySelector<HTMLElement>('[data-now]');
+  const editBtn = document.querySelector<HTMLButtonElement>('[data-now-edit]');
+  const dialog = document.querySelector<HTMLDialogElement>('[data-now-dialog]');
+
+  // Same rule as the server: a page on this site, or https. Never javascript:, data: or //host.
+  const safeUrl = (raw: string) => {
+    const u = raw.trim();
+    if (!u) return '';
+    if (/^\/(?!\/)[A-Za-z0-9/_#-]{0,80}$/.test(u)) return u;
+    try {
+      const p = new URL(u);
+      return p.protocol === 'https:' && !p.username && !p.password ? p.href : null;
+    } catch { return null; }
+  };
+  const ownerOpen = () => {
+    const m = document.cookie.match(/(?:^|;\s*)owner_ui=(\d+)/);
+    return !!m && Number(m[1]) > Date.now() / 1000;
+  };
+
+  const rowOf = (key: string) => strip?.querySelector<HTMLElement>(`[data-now-row="${key}"] [data-now-v]`);
+  const shown = (key: string): Line => {
+    const v = rowOf(key);
+    const a = v?.querySelector('a');
+    return { text: (v?.textContent ?? '').trim(), url: a?.getAttribute('href') ?? '' };
+  };
+  const setLine = (key: string, line: Line) => {
+    const v = rowOf(key);
+    if (!v || !line.text) return;
+    const cur = shown(key);
+    if (cur.text === line.text && cur.url === line.url) return; // unchanged: don't touch the page
+    const href = safeUrl(line.url);
+    if (href) {
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = line.text;
+      if (href.startsWith('https://')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      v.replaceChildren(a);
+    } else {
+      v.replaceChildren(line.text);
+    }
+  };
+
+  if (strip) {
+    fetch('/now.json', { cache: 'no-store', credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.now) KEYS.forEach((k) => d.now[k] && setLine(k, d.now[k])); })
+      .catch(() => {});
+    if (editBtn) editBtn.hidden = !ownerOpen();
+  }
+
+  // ---- editor (Dev Mode only; the server re-checks everything) -----------------------------------
+  if (strip && editBtn && dialog) {
+    const form = dialog.querySelector<HTMLFormElement>('[data-nd-form]')!;
+    const save = dialog.querySelector<HTMLButtonElement>('.qd-save')!;
+    const msg = dialog.querySelector<HTMLElement>('[data-nd-msg]')!;
+    const say = (t: string, ok = false) => { msg.textContent = t; msg.toggleAttribute('data-ok', ok); };
+    const fields = (key: string) => {
+      const row = dialog.querySelector<HTMLElement>(`[data-nd-row="${key}"]`)!;
+      return [row.querySelector<HTMLInputElement>('input[name="text"]')!, row.querySelector<HTMLInputElement>('input[name="url"]')!] as const;
+    };
+
+    editBtn.addEventListener('click', () => {
+      KEYS.forEach((k) => { const [t, u] = fields(k); const cur = shown(k); t.value = cur.text; u.value = cur.url; });
+      say('');
+      dialog.showModal();
+      fields('working')[0].focus();
+    });
+    dialog.querySelectorAll('[data-nd-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const now = {} as Now;
+      let bad: HTMLInputElement | null = null;
+      for (const k of KEYS) {
+        const [t, u] = fields(k);
+        t.removeAttribute('aria-invalid');
+        u.removeAttribute('aria-invalid');
+        const text = t.value.trim();
+        const url = safeUrl(u.value);
+        if (!text) { t.setAttribute('aria-invalid', 'true'); bad ??= t; }
+        if (url === null) { u.setAttribute('aria-invalid', 'true'); bad ??= u; }
+        now[k] = { text, url: url ?? '' };
+      }
+      if (bad) { say('Each line needs text. A link must be a page here (/abhinova) or start with https://'); bad.focus(); return; }
+
+      save.disabled = true;
+      say('Saving…');
+      try {
+        const res = await fetch('/owner/now', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ now }),
+        });
+        let data: any = null;
+        try { data = await res.json(); } catch {}
+        if (res.ok && data?.ok) {
+          KEYS.forEach((k) => setLine(k, data.now[k]));
+          say(`Saved. Dev Mode locks in ${data.locksIn}s.`, true);
+          setTimeout(() => location.reload(), 1200);
+          return;
+        }
+        say(
+          data?.error === 'signed-out' ? 'Dev Mode has closed. Open it again from the lock in the footer.'
+          : data?.error === 'bad-now' ? 'Check the lines: text up to 60 characters, links to a page here or https://'
+          : res.status === 404 || res.status === 405 ? 'Saving only works on the live site.'
+          : 'Could not save right now. Try again in a minute.',
+        );
+      } catch {
+        say('Saving only works on the live site.');
+      }
+      save.disabled = false;
+    });
+  }
+</script>
