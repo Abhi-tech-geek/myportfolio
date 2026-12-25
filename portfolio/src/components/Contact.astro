@@ -107,6 +107,12 @@ import { site } from '../data/site';
   .copybtn.done :global(.i-copy) { opacity: 0; transform: scale(0.4); }
   .copybtn.done :global(.i-done) { opacity: 1; transform: none; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  /* Phones: a little less padding and a slightly smaller address, so the copy button stays next to the email */
+  @media (max-width: 560px) {
+    .inner { padding: 30px 20px; }
+    .mail { gap: 8px; }
+    .addr { font-size: 16px; }
+  }
 </style>
 
 <script>

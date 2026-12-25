@@ -53,7 +53,12 @@ import { toolbelt } from '../data/site';
   }
   @keyframes slide { to { transform: translateX(-50%); } }
   @media (prefers-reduced-motion: reduce) {
-    .track { flex-wrap: wrap; width: auto; justify-content: center; animation: none; padding-inline: 20px; }
+    /* Still list instead of a moving strip: no edge fades (they hid the first and last tools)
+       and no dots (a dot after the last tool on each line looked broken). */
+    .marquee::before, .marquee::after { display: none; }
+    .track { flex-wrap: wrap; width: auto; justify-content: center; gap: 10px 28px; animation: none; padding-inline: var(--gutter); }
+    li { padding-right: 0; }
+    li::after { display: none; }
     li[aria-hidden='true'] { display: none; }
   }
 </style>
