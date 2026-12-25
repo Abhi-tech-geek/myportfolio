@@ -77,10 +77,10 @@ const [featured, ...rest] = projects;
   <section class="wrap sec" aria-labelledby="skills-h">
     <div class="sec-label">
       <span class="num">02</span><h2 id="skills-h">What I work with</h2>
-      <p class="meta legend">
-        <span class="tag">At work</span> professionally at Accenture<br />
-        <span class="tag">In my projects</span> my own builds
-      </p>
+      <ul class="meta legend" aria-label="Key">
+        <li><span class="dot work" aria-hidden="true"></span><span><strong>At work</strong> professionally at Accenture</span></li>
+        <li><span class="dot projects" aria-hidden="true"></span><span><strong>In my projects</strong> my own builds</span></li>
+      </ul>
     </div>
     <ol class="caps">
       {capabilities.map((c) => (
@@ -89,9 +89,10 @@ const [featured, ...rest] = projects;
           <p class="body">{c.summary}</p>
           <ul class="tools" aria-label={`Tools for ${c.title}`}>
             {c.tools.map((t) => (
-              <li>
+              <li title={useLabel[t.at]}>
+                <span class:list={['dot', t.at]} aria-hidden="true"></span>
                 <span class="tool">{t.name}</span>
-                <span class:list={['tag', { learn: t.at === 'learning' }]}>{useLabel[t.at]}</span>
+                <span class="sr-only"> ({useLabel[t.at]})</span>
               </li>
             ))}
           </ul>
@@ -110,7 +111,6 @@ const [featured, ...rest] = projects;
     <div class="projects">
       <article class="feature" style={`--pc:${featured.colorLight};--pcd:${featured.color}`}>
         <header class="p-head">
-          <span class="p-num" aria-hidden="true">01</span>
           <span class="p-logo" aria-hidden="true"><ProjectLogo slug={featured.slug} size={30} /></span>
           <div>
             <h3><a href={`/${featured.slug}`}>{featured.name}</a></h3>
@@ -133,10 +133,9 @@ const [featured, ...rest] = projects;
         </p>
       </article>
 
-      {rest.map((p, i) => (
-        <article class:list={['row', { flip: i % 2 === 1 }]} style={`--pc:${p.colorLight};--pcd:${p.color}`}>
+      {rest.map((p) => (
+        <article class="row" style={`--pc:${p.colorLight};--pcd:${p.color}`}>
           <header class="p-head">
-            <span class="p-num" aria-hidden="true">{String(i + 2).padStart(2, '0')}</span>
             <span class="p-logo" aria-hidden="true"><ProjectLogo slug={p.slug} size={26} /></span>
             <div>
               <h3><a href={`/${p.slug}`}>{p.name}</a></h3>
@@ -265,7 +264,6 @@ const [featured, ...rest] = projects;
     font-size: 14px;
     color: var(--ink-3);
   }
-  .hero-photo figcaption span:first-child { font-family: var(--f-serif); font-style: italic; font-size: 17px; color: var(--ink-2); }
   /* Phones and tablets: the photo sits right under the headline instead of after everything */
   @media (max-width: 899px) {
     .hero { gap: 20px; padding-top: 20px; }
@@ -301,15 +299,28 @@ const [featured, ...rest] = projects;
   .pull figcaption { margin-top: 22px; font-family: var(--f-mono); font-size: 13px; color: var(--ink-3); }
 
   /* Skills */
-  .legend { margin-top: 14px; line-height: 2.2; }
+  /* One small marker per tool instead of a repeated text tag: filled = at work, ring = my projects,
+     dashed ring = learning. The legend shows the same markers; screen readers get the words. */
+  .legend { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .legend li { display: flex; align-items: baseline; gap: 10px; }
+  .legend strong { color: var(--ink-2); }
+  .dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    transform: translateY(-1px);
+  }
+  .dot.work { background: var(--accent); }
+  .dot.learning { border-style: dashed; }
   .caps { display: flex; flex-direction: column; }
   .cap { padding-block: 26px; border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 10px; }
   .cap:first-child { padding-top: 0; }
   .cap h3 { font-size: 25px; }
-  .tools { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 4px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 4px; }
   .tools li { display: inline-flex; align-items: baseline; gap: 8px; }
   .tool { font-weight: 700; }
-  .tag.learn { border-style: dashed; }
 
   /* Projects */
   .projects { display: flex; flex-direction: column; }
@@ -325,10 +336,9 @@ const [featured, ...rest] = projects;
     color: var(--pc, var(--ink));
     background: color-mix(in srgb, var(--pc, var(--ink)) 7%, transparent);
   }
-  .p-num { font-family: var(--f-serif); font-style: italic; font-size: 22px; color: var(--pc, var(--ink-3)); min-width: 2ch; }
-  :global(html[data-theme='dark']) .p-logo, :global(html[data-theme='dark']) .p-num { --pc: var(--pcd); }
+  :global(html[data-theme='dark']) .p-logo { --pc: var(--pcd); }
   @media (prefers-color-scheme: dark) {
-    :global(html:not([data-theme='light'])) .p-logo, :global(html:not([data-theme='light'])) .p-num { --pc: var(--pcd); }
+    :global(html:not([data-theme='light'])) .p-logo { --pc: var(--pcd); }
   }
   .p-head h3 { font-size: clamp(28px, 3vw, 38px); }
   .p-head h3 a { text-decoration: none; }
@@ -355,8 +365,6 @@ const [featured, ...rest] = projects;
   }
   @media (min-width: 760px) {
     .row { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
-    .row.flip .p-head { order: 2; }
-    .row.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
   }
   /* Phones: each project becomes its own card with a strip of its colour, so the list isn't one long wall of text */
   @media (max-width: 759px) {
@@ -368,7 +376,6 @@ const [featured, ...rest] = projects;
       border-radius: 10px;
     }
     :global(html[data-theme='dark']) :is(.feature, .row) { border-top-color: var(--pcd); }
-    .p-num { display: none; }
   }
   @media (max-width: 759px) and (prefers-color-scheme: dark) {
     :global(html:not([data-theme='light'])) :is(.feature, .row) { border-top-color: var(--pcd); }
