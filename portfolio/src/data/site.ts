@@ -66,10 +66,11 @@ export const workflow = [
 
 export const journey = [
   {
-    when: 'Present',
-    title: 'QA Tester',
+    when: 'Feb 2024 to present',
+    title: 'Quality Engineering Analyst',
     org: 'Accenture',
     points: [
+      'Analyst since November 2026, Quality Engineering Associate before that.',
       'Manual and functional testing for large-scale enterprise applications.',
       'Designed and executed test cases covering edge cases and business rules.',
       'Automated repetitive workflows with Selenium, TestNG, Robot Framework and Python.',

@@ -21,7 +21,7 @@ export const QUICK_LINKS = [
 //   search engines read; the owner can change it for visitors in Dev Mode. A link is optional:
 //   a page on this site ('/abhinova') or an https:// address. Text: up to 60 characters.
 export const NOW = {
-  working: { text: 'QA Tester at Accenture', url: '' },
+  working: { text: 'Quality Engineering Analyst at Accenture', url: '' },
   building: { text: 'AbhiNova AI, live in open beta', url: '/abhinova' },
   learning: { text: 'AI agents and testing LLM apps', url: '' },
 };

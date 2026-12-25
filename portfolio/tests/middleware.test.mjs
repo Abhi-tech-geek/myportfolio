@@ -495,7 +495,7 @@ test('quick links refuse unsafe or oversized input and store nothing', async () 
 // ---- "Currently" strip -------------------------------------------------------------------
 const nowOf = async () => (await (await get('/now.json')).json()).now;
 const NOW_DEFAULT = {
-  working: { text: 'QA Tester at Accenture', url: '' },
+  working: { text: 'Quality Engineering Analyst at Accenture', url: '' },
   building: { text: 'AbhiNova AI, live in open beta', url: '/abhinova' },
   learning: { text: 'AI agents and testing LLM apps', url: '' },
 };

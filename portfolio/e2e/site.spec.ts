@@ -223,7 +223,7 @@ test.describe('controls', () => {
   test('Paper: without saved lines, the strip keeps the built-in defaults', async ({ page }) => {
     await page.goto('/v2'); // locally /now.json is a 404
     await expect(page.locator('[data-now-row="building"] a')).toHaveAttribute('href', '/abhinova');
-    await expect(page.locator('[data-now-row="working"] [data-now-v]')).toHaveText('QA Tester at Accenture');
+    await expect(page.locator('[data-now-row="working"] [data-now-v]')).toHaveText('Quality Engineering Analyst at Accenture');
   });
 
   for (const [name, path, open, dialogSel] of [
